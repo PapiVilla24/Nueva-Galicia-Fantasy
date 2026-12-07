@@ -143,7 +143,9 @@ $("#matchForm").onsubmit=e=>{
   p.history.push({date:match.date,rating:+rating.toFixed(1),delta:p.overall-old});
   match.stats[p.id]={...v,points:pts,rating:+rating.toFixed(1)};
  });
- state.matches.push(match);save();e.target.reset();$("#matchForm").querySelector('[name="gf"]').value=0;$("#matchForm").querySelector('[name="ga"]').value=0;showToast("Partido registrado y puntos calculados");
+ state.matches.push(match);
+save();
+syncCardsToSupabase();
 };
 $("#exportData").onclick=()=>{const blob=new Blob([JSON.stringify({...state,admin:false},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="nueva-galicia-fantasy-respaldo.json";a.click();URL.revokeObjectURL(a.href)};
 $("#importData").onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.players)||!Array.isArray(d.matches))throw Error();state={...d,admin:false,currentUser:null};save();showToast("Respaldo importado")}catch{showToast("Archivo de respaldo no válido")}};r.readAsText(file)};
