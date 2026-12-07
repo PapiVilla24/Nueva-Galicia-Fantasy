@@ -1,0 +1,9 @@
+{
+  "name": "Nueva Galicia Fantasy",
+  "short_name": "NG Fantasy",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#080a0f",
+  "theme_color": "#090b10",
+  "description": "Cartas, estadísticas y evolución de Nueva Galicia."
+}

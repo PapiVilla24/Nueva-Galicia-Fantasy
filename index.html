@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <meta name="description" content="Nueva Galicia Fantasy: cartas, estadísticas y evolución del equipo.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <title>Nueva Galicia Fantasy</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="crest">NG</div>
+        <div><div class="eyebrow">COLEGIO NUEVA GALICIA</div><h1>NUEVA GALICIA <span>FANTASY</span></h1></div>
+      </div>
+      <button class="user-chip" id="sessionBtn">Entrar</button>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow gold">TEMPORADA 01 · EN CONSTRUCCIÓN</p>
+          <h2>EL RENDIMIENTO<br><em>SE CONVIERTE EN LEYENDA.</em></h2>
+          <p>Tu carta. Tu progreso. Tu equipo.</p>
+        </div>
+        <div class="hero-mark">NG<span>✦</span></div>
+      </section>
+
+      <nav class="tabs" aria-label="Navegación principal">
+        <button class="tab active" data-view="home">Inicio</button>
+        <button class="tab" data-view="players">Jugadores</button>
+        <button class="tab" data-view="ranking">Ranking</button>
+        <button class="tab" data-view="matches">Partidos</button>
+        <button class="tab" data-view="admin" id="adminTab">Admin</button>
+      </nav>
+
+      <section id="view-home" class="view active">
+        <div class="section-heading"><div><p class="eyebrow">RESUMEN DEL TORNEO</p><h2>La competencia empieza aquí</h2></div></div>
+        <div class="stats-grid">
+          <article class="stat-panel"><span>JUGADORES</span><strong id="totalPlayers">12</strong><small>Plantilla registrada</small></article>
+          <article class="stat-panel"><span>PARTIDOS</span><strong id="totalMatches">0</strong><small>Registrados</small></article>
+          <article class="stat-panel"><span>LÍDER FANTASY</span><strong id="leaderName">—</strong><small id="leaderPoints">0 puntos</small></article>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">DESTACADOS</p><h2>Cartas del equipo</h2></div><button class="text-btn" data-goto="players">Ver todos →</button></div>
+        <div id="featuredCards" class="card-grid"></div>
+        <div class="notice"><b>Cómo funciona:</b> los puntos Fantasy definen la clasificación del torneo. Los atributos y la valoración general evolucionan por separado según el rendimiento.</div>
+      </section>
+
+      <section id="view-players" class="view">
+        <div class="section-heading"><div><p class="eyebrow">PLANTILLA OFICIAL</p><h2>Jugadores</h2></div><span class="count-pill" id="playerCount">12 JUGADORES</span></div>
+        <div class="filters"><input id="playerSearch" placeholder="Buscar jugador..." aria-label="Buscar jugador"><select id="positionFilter"><option value="Todos">Todas las posiciones</option><option>POR</option><option>DEF</option><option>MC</option><option>DEL</option></select></div>
+        <div id="allCards" class="card-grid"></div>
+      </section>
+
+      <section id="view-ranking" class="view">
+        <div class="section-heading"><div><p class="eyebrow">TABLA DE POSICIONES</p><h2>Ranking Fantasy</h2></div></div>
+        <div class="ranking-switch"><button class="rank-mode active" data-rank="points">Puntos del torneo</button><button class="rank-mode" data-rank="overall">Valoración de carta</button></div>
+        <div id="rankingList" class="ranking-list"></div>
+      </section>
+
+      <section id="view-matches" class="view">
+        <div class="section-heading"><div><p class="eyebrow">ACTIVIDAD OFICIAL</p><h2>Partidos</h2></div></div>
+        <div id="matchList" class="match-list"></div>
+        <p class="empty-state" id="noMatches">Todavía no hay partidos registrados.</p>
+      </section>
+
+      <section id="view-admin" class="view">
+        <div class="section-heading"><div><p class="eyebrow">CENTRO DE CONTROL</p><h2>Administrador</h2></div><span class="count-pill" id="adminStatus">SESIÓN CERRADA</span></div>
+        <div id="adminLocked" class="panel login-panel">
+          <h3>Acceso de administrador</h3><p>Ingresa con el código de administrador para registrar partidos y gestionar la plantilla.</p>
+          <form id="adminLogin"><input id="adminCode" type="password" placeholder="Código de administrador" required><button class="primary-btn">Entrar</button></form>
+          <small>Prototipo local: código inicial <b>NGADMIN</b>. Cámbialo al configurar una versión con servidor.</small>
+        </div>
+        <div id="adminTools" hidden>
+          <div class="admin-grid">
+            <div class="panel">
+              <h3>Registrar partido</h3>
+              <form id="matchForm" class="stack">
+                <div class="two-col"><label>Rival<input name="opponent" required placeholder="Equipo rival"></label><label>Fecha<input name="date" type="date" required></label></div>
+                <div class="two-col"><label>Goles NG<input name="gf" type="number" min="0" value="0" required></label><label>Goles rival<input name="ga" type="number" min="0" value="0" required></label></div>
+                <label>Notas del partido<input name="notes" placeholder="Opcional"></label>
+                <div class="divider-label">ESTADÍSTICAS INDIVIDUALES</div>
+                <div id="matchStatsRows" class="match-stats"></div>
+                <button class="primary-btn">Guardar partido y calcular puntos</button>
+              </form>
+            </div>
+            <div class="panel">
+              <h3>Gestión de jugadores</h3>
+              <p class="muted">Genera códigos individuales de acceso. En esta versión se guardan solo en este navegador.</p>
+              <button class="secondary-btn" id="generateCodes">Generar / renovar códigos</button>
+              <div id="codeList" class="code-list"></div>
+              <div class="divider-label">RESPALDO</div>
+              <button class="secondary-btn" id="exportData">Exportar datos JSON</button>
+              <label class="secondary-btn file-label">Importar respaldo JSON<input type="file" id="importData" accept="application/json" hidden></label>
+              <button class="danger-btn" id="resetSeason">Cerrar temporada y comenzar otra</button>
+              <button class="text-btn" id="logoutAdmin">Cerrar sesión admin</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>NG FANTASY <span>·</span> PROTOTIPO PWA 0.1 <span>·</span> HECHO PARA COMPETIR</footer>
+  </div>
+
+  <dialog id="loginDialog">
+    <form method="dialog" class="dialog-close"><button aria-label="Cerrar">×</button></form>
+    <p class="eyebrow gold">ACCESO DE JUGADOR</p><h2>Entra a tu carta</h2>
+    <form id="playerLogin" class="stack"><label>Tu código personal<input id="playerCode" autocomplete="off" required placeholder="Código de acceso"></label><button class="primary-btn">Entrar</button></form>
+    <p class="muted small">El acceso de jugador permite consultar las cartas y el historial. El administrador entrega los códigos.</p>
+    <div id="loginFeedback" class="feedback"></div>
+  </dialog>
+
+  <dialog id="playerDialog">
+    <button class="dialog-x" id="closePlayer" aria-label="Cerrar">×</button>
+    <div id="playerDetail"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
