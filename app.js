@@ -59,7 +59,39 @@ $("#sessionBtn").onclick=()=>{if(state.currentUser){const p=state.players.find(x
 $("#closePlayer").onclick=()=>$("#playerDialog").close();
 $("#playerSearch").oninput=render;$("#positionFilter").onchange=render;
 $$(".rank-mode").forEach(b=>b.onclick=()=>{$$(".rank-mode").forEach(x=>x.classList.toggle("active",x===b));renderRanking()});
-$("#adminLogin").onsubmit=e=>{e.preventDefault();if($("#adminCode").value===state.adminCode){state.admin=true;save();$("#adminCode").value="";showToast("Acceso de administrador correcto")}else showToast("Código incorrecto")};
+$("#adminLogin").onsubmit = async e => {
+  e.preventDefault();
+
+  const email = $("#adminEmail").value.trim();
+  const password = $("#adminCode").value;
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    showToast("Correo o contraseña incorrectos");
+    return;
+  }
+
+  const { data: roleData, error: roleError } = await db
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", data.user.id)
+    .single();
+
+  if (roleError || roleData.role !== "admin") {
+    await db.auth.signOut();
+    showToast("Esta cuenta no es administradora");
+    return;
+  }
+
+  state.admin = true;
+  renderAdmin();
+  $("#adminCode").value = "";
+  showToast("Acceso de administrador correcto");
+};
 $("#playerLogin").onsubmit=e=>{e.preventDefault();const code=$("#playerCode").value.trim().toUpperCase();const p=state.players.find(x=>x.code&&x.code.toUpperCase()===code);if(!p){$("#loginFeedback").textContent="Código no válido. Solicita ayuda al administrador.";return}state.currentUser=p.id;$("#loginDialog").close();$("#sessionBtn").textContent=p.name;$("#playerCode").value="";showToast("Bienvenido, "+p.name);detail(p)};
 $("#generateCodes").onclick=()=>{if(!confirm("¿Generar códigos nuevos para todos los jugadores? Los anteriores dejarán de funcionar."))return;const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";state.players.forEach(p=>{p.code=Array.from({length:8},()=>chars[Math.floor(Math.random()*chars.length)]).join("")});save();showToast("Códigos generados. Guárdalos y entrégalos individualmente.")};
 $("#logoutAdmin").onclick=()=>{state.admin=false;save();showToast("Sesión cerrada")};
