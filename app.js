@@ -91,3 +91,56 @@ $("#importData").onchange=e=>{const file=e.target.files[0];if(!file)return;const
 $("#resetSeason").onclick=()=>{if(!confirm("¿Cerrar esta temporada? Se reiniciarán puntos y estadísticas del torneo, pero se conservarán cartas, atributos e historial."))return;state.players.forEach(p=>{p.points=0;p.stats={goals:0,assists:0,mvp:0,clean:0,yellow:0,red:0,appearances:0}});state.matches=[];state.season++;save();showToast("Temporada "+state.season+" iniciada")};
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 render();
+async function loadFromSupabase() {
+  try {
+    const { data: remotePlayers, error: playersError } =
+      await db.from("players")
+        .select("id,name,shirt_number,position,photo_url");
+
+    if (playersError) throw playersError;
+
+    const { data: cards, error: cardsError } =
+      await db.from("player_cards")
+        .select("player_id,overall,rit,tir,pas,reg,def,fis");
+
+    if (cardsError) throw cardsError;
+
+    const previousPlayers = state.players;
+
+    state.players = remotePlayers.map((r, i) => {
+      const old = previousPlayers.find(p => p.name === r.name);
+      const card = cards.find(c => c.player_id === r.id);
+
+      return {
+        ...freshPlayer(
+          [r.name, r.shirt_number, r.position],
+          i
+        ),
+        ...old,
+        id: old?.id || "p" + (i + 1),
+        dbId: r.id,
+        name: r.name,
+        number: r.shirt_number,
+        pos: r.position,
+        photo: r.photo_url || old?.photo || "",
+        overall: card?.overall ?? old?.overall ?? 70,
+        attrs: {
+          RIT: card?.rit ?? 70,
+          TIR: card?.tir ?? 70,
+          PAS: card?.pas ?? 70,
+          REG: card?.reg ?? 70,
+          DEF: card?.def ?? 70,
+          FIS: card?.fis ?? 70
+        }
+      };
+    });
+
+    save();
+    showToast("Jugadores sincronizados con Supabase");
+  } catch (error) {
+    console.error("Error de Supabase:", error);
+    showToast("Error al cargar datos de Supabase");
+  }
+}
+
+loadFromSupabase();
