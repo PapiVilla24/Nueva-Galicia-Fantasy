@@ -15,6 +15,33 @@ const defaultState = () => ({season:1,players:INITIAL_ROSTER.map(freshPlayer),ma
 let state;
 try{state=JSON.parse(localStorage.getItem("ngf_state"))||defaultState()}catch(e){state=defaultState()}
 function save(){localStorage.setItem("ngf_state",JSON.stringify(state));render()}
+async function syncCardsToSupabase() {
+  try {
+    for (const p of state.players) {
+      if (!p.dbId) continue;
+
+      const { error } = await db
+        .from("player_cards")
+        .upsert({
+          player_id: p.dbId,
+          overall: p.overall,
+          rit: p.attrs.RIT,
+          tir: p.attrs.TIR,
+          pas: p.attrs.PAS,
+          reg: p.attrs.REG,
+          def: p.attrs.DEF,
+          fis: p.attrs.FIS
+        }, { onConflict: "player_id" });
+
+      if (error) throw error;
+    }
+
+    showToast("Cartas sincronizadas con la nube");
+  } catch (error) {
+    console.error(error);
+    showToast("Error al sincronizar las cartas");
+  }
+}
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function category(n){return n>=90?"LEYENDA":n>=85?"ÉLITE":n>=75?"ORO":n>=65?"PLATA":"BRONCE"}
 function initials(name){return name.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}
