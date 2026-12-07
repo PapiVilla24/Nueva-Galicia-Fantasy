@@ -1,8 +1,15 @@
-const INITIAL_ROSTER = [["Miguel Ángel", 1, "POR"], ["Iker Alejandro", 30, "DEF"], ["Juan Delgado", 4, "DEF"], ["René", 3, "DEF"], ["Pablo", 5, "DEF"], ["César", 10, "MC"], ["Villa", 7, "MC"], ["Iván", 12, "DEF"], ["Abel", 11, "MC"], ["Miguel Navarrete", 9, "DEL"], ["Soria", 19, "DEL"], ["Mauricio", 6, "DEF"]];
+ const INITIAL_ROSTER = [["Miguel Ángel", 1, "POR"], ["Iker Alejandro", 30, "DEF"], ["Juan Delgado", 4, "DEF"], ["René", 3, "DEF"], ["Pablo", 5, "DEF"], ["César", 10, "MC"], ["Villa", 7, "MC"], ["Iván", 12, "DEF"], ["Abel", 11, "MC"], ["Miguel Navarrete", 9, "DEL"], ["Soria", 19, "DEL"], ["Mauricio", 6, "DEF"]];
 const ATTRS = ["RIT","TIR","PAS","REG","DEF","FIS"];
 const LABELS = {RIT:"Ritmo",TIR:"Tiro",PAS:"Pase",REG:"Regate",DEF:"Defensa",FIS:"Físico"};
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
+const SUPABASE_URL = "https://kdthacmuweicmlrslbes.supabase.co";
+const SUPABASE_KEY = "sb_publishable_C_hhdbagbFEt7NpuiBGBCw_e2i88OhG";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 const freshPlayer = ([name,number,pos],i) => ({id:"p"+(i+1),name,number,pos,photo:"",overall:70,attrs:{RIT:70,TIR:70,PAS:70,REG:70,DEF:70,FIS:70},points:0,stats:{goals:0,assists:0,mvp:0,clean:0,yellow:0,red:0,appearances:0},history:[],code:""});
 const defaultState = () => ({season:1,players:INITIAL_ROSTER.map(freshPlayer),matches:[],adminCode:"NGADMIN",admin:false,currentUser:null,createdAt:new Date().toISOString()});
 let state;
