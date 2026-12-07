@@ -150,11 +150,7 @@ try {
   await saveMatchToSupabase(match);
   await syncCardsToSupabase();
   showToast("Partido y estadísticas guardados en la nube");
-} catch (error) {
-  console.error("Error al guardar partido:", error);
-  showToast("Error al guardar en Supabase. Revisa la conexión.");
-}
- async function saveMatchToSupabase(match) {
+} async function saveMatchToSupabase(match) {
   const { data: season, error: seasonError } = await db
     .from("seasons")
     .select("id")
@@ -200,7 +196,11 @@ try {
     .insert(statsRows);
 
   if (statsError) throw statsError;
+}catch (error) {
+  console.error("Error al guardar partido:", error);
+  showToast("Error al guardar en Supabase. Revisa la conexión.");
 }
+ 
 };
 $("#exportData").onclick=()=>{const blob=new Blob([JSON.stringify({...state,admin:false},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="nueva-galicia-fantasy-respaldo.json";a.click();URL.revokeObjectURL(a.href)};
 $("#importData").onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.players)||!Array.isArray(d.matches))throw Error();state={...d,admin:false,currentUser:null};save();showToast("Respaldo importado")}catch{showToast("Archivo de respaldo no válido")}};r.readAsText(file)};
