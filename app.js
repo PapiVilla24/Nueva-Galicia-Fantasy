@@ -145,7 +145,15 @@ $("#matchForm").onsubmit=e=>{
  });
  state.matches.push(match);
 save();
-syncCardsToSupabase();
+
+try {
+  await saveMatchToSupabase(match);
+  await syncCardsToSupabase();
+  showToast("Partido y estadísticas guardados en la nube");
+} catch (error) {
+  console.error("Error al guardar partido:", error);
+  showToast("Error al guardar en Supabase. Revisa la conexión.");
+}
  async function saveMatchToSupabase(match) {
   const { data: season, error: seasonError } = await db
     .from("seasons")
