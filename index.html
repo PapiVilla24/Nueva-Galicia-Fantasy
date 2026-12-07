@@ -71,8 +71,11 @@
         <div class="section-heading"><div><p class="eyebrow">CENTRO DE CONTROL</p><h2>Administrador</h2></div><span class="count-pill" id="adminStatus">SESIÓN CERRADA</span></div>
         <div id="adminLocked" class="panel login-panel">
           <h3>Acceso de administrador</h3><p>Ingresa con el código de administrador para registrar partidos y gestionar la plantilla.</p>
-          <form id="adminLogin"><input id="adminCode" type="password" placeholder="Código de administrador" required><button class="primary-btn">Entrar</button></form>
-          <small>Prototipo local: código inicial <b>NGADMIN</b>. Cámbialo al configurar una versión con servidor.</small>
+          <form id="adminLogin" class="stack">
+  <input id="adminEmail" type="email" placeholder="Correo electrónico" required>
+  <input id="adminCode" type="password" placeholder="Contraseña" required>
+  <button class="primary-btn">Entrar</button>
+</form>
         </div>
         <div id="adminTools" hidden>
           <div class="admin-grid">
