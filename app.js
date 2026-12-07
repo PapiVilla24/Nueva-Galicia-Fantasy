@@ -173,86 +173,109 @@ $("#adminLogin").onsubmit = async e => {
 $("#playerLogin").onsubmit=e=>{e.preventDefault();const code=$("#playerCode").value.trim().toUpperCase();const p=state.players.find(x=>x.code&&x.code.toUpperCase()===code);if(!p){$("#loginFeedback").textContent="Código no válido. Solicita ayuda al administrador.";return}state.currentUser=p.id;$("#loginDialog").close();$("#sessionBtn").textContent=p.name;$("#playerCode").value="";showToast("Bienvenido, "+p.name);detail(p)};
 $("#generateCodes").onclick=()=>{if(!confirm("¿Generar códigos nuevos para todos los jugadores? Los anteriores dejarán de funcionar."))return;const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";state.players.forEach(p=>{p.code=Array.from({length:8},()=>chars[Math.floor(Math.random()*chars.length)]).join("")});save();showToast("Códigos generados. Guárdalos y entrégalos individualmente.")};
 $("#logoutAdmin").onclick=()=>{state.admin=false;save();showToast("Sesión cerrada")};
-$("#matchForm").onsubmit=async e=>{
- e.preventDefault();if(!state.admin)return;
- const f=new FormData(e.target),match={id:"m"+Date.now(),opponent:f.get("opponent"),date:f.get("date"),gf:+f.get("gf"),ga:+f.get("ga"),notes:f.get("notes"),stats:{}};
- const win=match.gf>match.ga;
- $$(".match-stat-row").forEach(row=>{
-  const p=state.players.find(x=>x.id===row.dataset.id),v={};row.querySelectorAll("input").forEach(i=>v[i.dataset.stat]=+i.value||0);
-  const played=Object.values(v).some(n=>n>0); // el administrador registra participación mediante estadísticas
-  const pts=v.goals*5+v.assists*3+v.mvp*4+v.clean*5+(win&&played?2:0)+(played?1:0);
-  const yellow=v.cards===1?1:0,red=v.cards>=2?1:0;
-  p.points+=pts-yellow-red*3;p.stats.goals+=v.goals;p.stats.assists+=v.assists;p.stats.mvp+=v.mvp;p.stats.clean+=v.clean;p.stats.appearances+=played?1:0;p.stats.yellow+=yellow;p.stats.red+=red;
-  const old=p.overall;
-  // Calificación provisional basada en acciones registradas. Se ajustará con el reglamento definitivo.
-  let rating=6+Math.min(3,v.goals*1.2+v.assists*.7+v.mvp*.8+v.clean*.5);
-  if(!played)rating=6;
-  const posAttrs={POR:["DEF","FIS"],DEF:["DEF","FIS","PAS"],MC:["PAS","REG","FIS"],DEL:["TIR","RIT","REG"]}[p.pos]||["PAS"];
-  let delta=rating>=9?2:rating>=8?1:rating<4?-2:rating<6?-1:0;
-  if(played&&delta!==0){posAttrs.forEach(a=>p.attrs[a]=Math.max(0,Math.min(99,p.attrs[a]+(delta>0?1:-1))))}
-  p.overall=Math.round(ATTRS.reduce((s,a)=>s+p.attrs[a],0)/6);
-  p.history.push({date:match.date,rating:+rating.toFixed(1),delta:p.overall-old});
-  match.stats[p.id]={...v,points:pts,rating:+rating.toFixed(1)};
- });
- state.matches.push(match);
-save();
 
-try {
-  await saveMatchToSupabase(match);
-  await syncCardsToSupabase();
-  showToast("Partido y estadísticas guardados en la nube");
-} async function saveMatchToSupabase(match) {
-  const { data: season, error: seasonError } = await db
-    .from("seasons")
-    .select("id")
-    .limit(1)
-    .single();
+$("#matchForm").onsubmit = async e => {
+  e.preventDefault();
+  if (!state.admin) return;
 
-  if (seasonError) throw seasonError;
+  const f = new FormData(e.target);
+  const match = {
+    id: "m" + Date.now(),
+    opponent: f.get("opponent"),
+    date: f.get("date"),
+    gf: +f.get("gf"),
+    ga: +f.get("ga"),
+    notes: f.get("notes"),
+    stats: {}
+  };
 
-  const { data: savedMatch, error: matchError } = await db
-    .from("matches")
-    .insert({
-      season_id: season.id,
-      opponent: match.opponent,
-      match_date: match.date,
-      goals_for: match.gf,
-      goals_against: match.ga
-    })
-    .select("id")
-    .single();
+  const win = match.gf > match.ga;
 
-  if (matchError) throw matchError;
+  $$(".match-stat-row").forEach(row => {
+    const p = state.players.find(x => x.id === row.dataset.id);
+    const v = {};
 
-  const statsRows = state.players.map(p => {
-    const s = match.stats[p.id] || {};
+    row.querySelectorAll("input").forEach(i => {
+      v[i.dataset.stat] = +i.value || 0;
+    });
 
-    return {
-      match_id: savedMatch.id,
-      player_id: p.dbId,
-      participated: Object.values(s).some(v => typeof v === "number" && v > 0),
-      goals: s.goals || 0,
-      assists: s.assists || 0,
-      mvp: !!s.mvp,
-      clean_sheet: !!s.clean,
-      team_win: match.gf > match.ga,
-      yellow_cards: s.cards === 1 ? 1 : 0,
-      red_cards: s.cards >= 2 ? 1 : 0,
-      fantasy_points: s.points || 0
+    const played = Object.values(v).some(n => n > 0);
+    const pts = v.goals * 5 + v.assists * 3 +
+      v.mvp * 4 + v.clean * 5 +
+      (win && played ? 2 : 0) + (played ? 1 : 0);
+
+    const yellow = v.cards === 1 ? 1 : 0;
+    const red = v.cards >= 2 ? 1 : 0;
+
+    p.points += pts - yellow - red * 3;
+    p.stats.goals += v.goals;
+    p.stats.assists += v.assists;
+    p.stats.mvp += v.mvp;
+    p.stats.clean += v.clean;
+    p.stats.appearances += played ? 1 : 0;
+    p.stats.yellow += yellow;
+    p.stats.red += red;
+
+    const old = p.overall;
+    let rating = 6 + Math.min(3,
+      v.goals * 1.2 + v.assists * .7 +
+      v.mvp * .8 + v.clean * .5
+    );
+
+    if (!played) rating = 6;
+
+    const posAttrs = {
+      POR: ["DEF", "FIS"],
+      DEF: ["DEF", "FIS", "PAS"],
+      MC: ["PAS", "REG", "FIS"],
+      DEL: ["TIR", "RIT", "REG"]
+    }[p.pos] || ["PAS"];
+
+    const delta = rating >= 9 ? 2 :
+      rating >= 8 ? 1 :
+      rating < 4 ? -2 :
+      rating < 6 ? -1 : 0;
+
+    if (played && delta !== 0) {
+      posAttrs.forEach(a => {
+        p.attrs[a] = Math.max(0, Math.min(99,
+          p.attrs[a] + (delta > 0 ? 1 : -1)
+        ));
+      });
+    }
+
+    p.overall = Math.round(
+      ATTRS.reduce((s, a) => s + p.attrs[a], 0) / 6
+    );
+
+    p.history.push({
+      date: match.date,
+      rating: +rating.toFixed(1),
+      delta: p.overall - old
+    });
+
+    match.stats[p.id] = {
+      ...v,
+      points: pts,
+      rating: +rating.toFixed(1)
     };
   });
 
-  const { error: statsError } = await db
-    .from("match_player_stats")
-    .insert(statsRows);
+  try {
+    await saveMatchToSupabase(match);
+    await syncCardsToSupabase();
 
-  if (statsError) throw statsError;
-}catch (error) {
-  console.error("Error al guardar partido:", error);
-  showToast("Error al guardar en Supabase. Revisa la conexión.");
-}
- 
+    state.matches.push(match);
+    save();
+
+    e.target.reset();
+    showToast("Partido guardado correctamente");
+  } catch (error) {
+    console.error("Error al guardar partido:", error);
+    showToast("Error al guardar en Supabase");
+  }
 };
+
 $("#exportData").onclick=()=>{const blob=new Blob([JSON.stringify({...state,admin:false},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="nueva-galicia-fantasy-respaldo.json";a.click();URL.revokeObjectURL(a.href)};
 $("#importData").onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.players)||!Array.isArray(d.matches))throw Error();state={...d,admin:false,currentUser:null};save();showToast("Respaldo importado")}catch{showToast("Archivo de respaldo no válido")}};r.readAsText(file)};
 $("#resetSeason").onclick=()=>{if(!confirm("¿Cerrar esta temporada? Se reiniciarán puntos y estadísticas del torneo, pero se conservarán cartas, atributos e historial."))return;state.players.forEach(p=>{p.points=0;p.stats={goals:0,assists:0,mvp:0,clean:0,yellow:0,red:0,appearances:0}});state.matches=[];state.season++;save();showToast("Temporada "+state.season+" iniciada")};
