@@ -146,6 +146,53 @@ $("#matchForm").onsubmit=e=>{
  state.matches.push(match);
 save();
 syncCardsToSupabase();
+ async function saveMatchToSupabase(match) {
+  const { data: season, error: seasonError } = await db
+    .from("seasons")
+    .select("id")
+    .limit(1)
+    .single();
+
+  if (seasonError) throw seasonError;
+
+  const { data: savedMatch, error: matchError } = await db
+    .from("matches")
+    .insert({
+      season_id: season.id,
+      opponent: match.opponent,
+      match_date: match.date,
+      goals_for: match.gf,
+      goals_against: match.ga
+    })
+    .select("id")
+    .single();
+
+  if (matchError) throw matchError;
+
+  const statsRows = state.players.map(p => {
+    const s = match.stats[p.id] || {};
+
+    return {
+      match_id: savedMatch.id,
+      player_id: p.dbId,
+      participated: Object.values(s).some(v => typeof v === "number" && v > 0),
+      goals: s.goals || 0,
+      assists: s.assists || 0,
+      mvp: !!s.mvp,
+      clean_sheet: !!s.clean,
+      team_win: match.gf > match.ga,
+      yellow_cards: s.cards === 1 ? 1 : 0,
+      red_cards: s.cards >= 2 ? 1 : 0,
+      fantasy_points: s.points || 0
+    };
+  });
+
+  const { error: statsError } = await db
+    .from("match_player_stats")
+    .insert(statsRows);
+
+  if (statsError) throw statsError;
+}
 };
 $("#exportData").onclick=()=>{const blob=new Blob([JSON.stringify({...state,admin:false},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="nueva-galicia-fantasy-respaldo.json";a.click();URL.revokeObjectURL(a.href)};
 $("#importData").onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.players)||!Array.isArray(d.matches))throw Error();state={...d,admin:false,currentUser:null};save();showToast("Respaldo importado")}catch{showToast("Archivo de respaldo no válido")}};r.readAsText(file)};
