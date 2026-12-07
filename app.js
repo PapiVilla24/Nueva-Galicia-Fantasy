@@ -122,7 +122,7 @@ $("#adminLogin").onsubmit = async e => {
 $("#playerLogin").onsubmit=e=>{e.preventDefault();const code=$("#playerCode").value.trim().toUpperCase();const p=state.players.find(x=>x.code&&x.code.toUpperCase()===code);if(!p){$("#loginFeedback").textContent="Código no válido. Solicita ayuda al administrador.";return}state.currentUser=p.id;$("#loginDialog").close();$("#sessionBtn").textContent=p.name;$("#playerCode").value="";showToast("Bienvenido, "+p.name);detail(p)};
 $("#generateCodes").onclick=()=>{if(!confirm("¿Generar códigos nuevos para todos los jugadores? Los anteriores dejarán de funcionar."))return;const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";state.players.forEach(p=>{p.code=Array.from({length:8},()=>chars[Math.floor(Math.random()*chars.length)]).join("")});save();showToast("Códigos generados. Guárdalos y entrégalos individualmente.")};
 $("#logoutAdmin").onclick=()=>{state.admin=false;save();showToast("Sesión cerrada")};
-$("#matchForm").onsubmit=e=>{
+$("#matchForm").onsubmit=async e=>{
  e.preventDefault();if(!state.admin)return;
  const f=new FormData(e.target),match={id:"m"+Date.now(),opponent:f.get("opponent"),date:f.get("date"),gf:+f.get("gf"),ga:+f.get("ga"),notes:f.get("notes"),stats:{}};
  const win=match.gf>match.ga;
