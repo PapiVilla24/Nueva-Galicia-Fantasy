@@ -42,6 +42,57 @@ async function syncCardsToSupabase() {
     showToast("Error al sincronizar las cartas");
   }
 }
+
+async function saveMatchToSupabase(match) {
+  const { data: season, error: seasonError } = await db
+    .from("seasons")
+    .select("id")
+    .limit(1)
+    .single();
+
+  if (seasonError) throw seasonError;
+
+  const { data: savedMatch, error: matchError } = await db
+    .from("matches")
+    .insert({
+      season_id: season.id,
+      opponent: match.opponent,
+      match_date: match.date,
+      goals_for: match.gf,
+      goals_against: match.ga
+    })
+    .select("id")
+    .single();
+
+  if (matchError) throw matchError;
+
+  const statsRows = state.players.map(p => {
+    const s = match.stats[p.id] || {};
+
+    return {
+      match_id: savedMatch.id,
+      player_id: p.dbId,
+      participated: Object.values(s).some(v =>
+        typeof v === "number" && v > 0
+      ),
+      goals: s.goals || 0,
+      assists: s.assists || 0,
+      mvp: !!s.mvp,
+      clean_sheet: !!s.clean,
+      team_win: match.gf > match.ga,
+      yellow_cards: s.cards === 1 ? 1 : 0,
+      red_cards: s.cards >= 2 ? 1 : 0,
+      fantasy_points: s.points || 0
+    };
+  });
+
+  const { error: statsError } = await db
+    .from("match_player_stats")
+    .insert(statsRows);
+
+  if (statsError) throw statsError;
+}
+
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function category(n){return n>=90?"LEYENDA":n>=85?"ÉLITE":n>=75?"ORO":n>=65?"PLATA":"BRONCE"}
 function initials(name){return name.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}
