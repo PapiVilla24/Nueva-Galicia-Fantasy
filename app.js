@@ -570,6 +570,7 @@ async function syncCardsToSupabase() {
   }
 }
 
+
 async function saveMatchToSupabase(match) {
   const { data: season, error: seasonError } = await db
     .from("seasons")
@@ -609,7 +610,6 @@ async function saveMatchToSupabase(match) {
         team_win: match.gf > match.ga,
         yellow_cards: s.cards === 1 ? 1 : 0,
         red_cards: s.cards >= 2 ? 1 : 0,
-        fantasy_points: s.points || 0,
         saves: s.saves || 0,
         defensive_actions: s.defensiveActions || 0,
         performance_rating: s.rating ?? null
