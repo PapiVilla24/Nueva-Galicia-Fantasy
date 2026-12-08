@@ -912,7 +912,10 @@ $("#matchForm").onsubmit = async e => {
     showToast("Partido guardado. MVP: " + mvpPlayer.name);
   } catch (error) {
     console.error("Error al guardar partido:", error);
-    showToast("Error al guardar en Supabase. Revisa la conexión y los datos.");
+    alert(
+  "ERROR DE SUPABASE:\n" +
+  (error.message || JSON.stringify(error))
+);
   } finally {
     if (submitButton) submitButton.disabled = false;
   }
