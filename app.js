@@ -910,6 +910,8 @@ render();
       showToast("Partido guardado; falta sincronizar algunas cartas");
     }
 
+    await loadFromSupabase();
+    
     e.target.reset();
 
     showToast("Partido guardado. MVP: " + mvpPlayer.name);
