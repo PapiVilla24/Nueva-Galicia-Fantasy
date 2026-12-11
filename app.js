@@ -839,6 +839,7 @@ $("#matchForm").onsubmit = async e => {
   const mvpPlayer = performances[0].player;
 
   // Procesamos puntos, notas, atributos e historial.
+  const backup = structuredClone(state.players);
   performances.forEach(item => {
     const p = item.player;
     const v = item.stats;
