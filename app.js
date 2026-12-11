@@ -1004,17 +1004,30 @@ $("#resetSeason").onclick = () => {
 // Cargar jugadores desde Supabase.
 async function loadFromSupabase() {
   try {
-    const { data: remotePlayers, error: playersError } =
-      await db.from("players")
-        .select("id,name,shirt_number,position,photo_url");
+    const [playersRes, cardsRes, matchesRes, statsRes] = await Promise.all([
+      db.from("players")
+        .select("id,name,shirt_number,position,photo_url"),
+      db.from("player_cards")
+        .select("player_id,overall,rit,tir,pas,reg,def,fis"),
+      db.from("matches")
+        .select("id,opponent,match_date,goals_for,goals_against")
+        .order("match_date", { ascending: true }),
+      db.from("match_player_stats")
+        .select("match_id,player_id,participated,goals,assists,mvp,clean_sheet,team_win,yellow_cards,red_cards,saves,defensive_actions,performance_rating")
+    ]);
 
-    if (playersError) throw playersError;
+    for (const res of [playersRes, cardsRes, matchesRes, statsRes]) {
+      if (res.error) throw res.error;
+    }
 
-    const { data: cards, error: cardsError } =
-      await db.from("player_cards")
-        .select("player_id,overall,rit,tir,pas,reg,def,fis");
+    const remotePlayers = playersRes.data;
+    const cards = cardsRes.data;
+    const remoteMatches = matchesRes.data;
+    const remoteStats = statsRes.data;
 
-    if (cardsError) throw cardsError;
+    const matchById = Object.fromEntries(
+      remoteMatches.map(m => [m.id, m])
+    );
 
     const previousPlayers = state.players;
 
@@ -1044,16 +1057,73 @@ async function loadFromSupabase() {
           REG: card?.reg ?? old?.attrs?.REG ?? 70,
           DEF: card?.def ?? old?.attrs?.DEF ?? 70,
           FIS: card?.fis ?? old?.attrs?.FIS ?? 70
-        }
+        },
+        points: 0,
+        stats: { ...base.stats },
+        history: []
       }, i);
 
-      player.marketValue = player.marketValue || calculateMarketValue(player);
+      const rows = remoteStats
+        .filter(s =>
+          s.player_id === r.id &&
+          s.participated &&
+          matchById[s.match_id]
+        )
+        .sort((a, b) =>
+          String(matchById[a.match_id].match_date)
+            .localeCompare(String(matchById[b.match_id].match_date))
+        );
+
+      for (const s of rows) {
+        const yellow = s.yellow_cards || 0;
+        const red = s.red_cards || 0;
+
+        player.points +=
+          (s.goals || 0) * 5 +
+          (s.assists || 0) * 3 +
+          (s.clean_sheet ? 5 : 0) +
+          Math.floor((s.saves || 0) / 3) +
+          (s.mvp ? 4 : 0) +
+          (s.team_win ? 2 : 0) +
+          1 -
+          yellow -
+          red * 3;
+
+        player.stats.goals += s.goals || 0;
+        player.stats.assists += s.assists || 0;
+        player.stats.mvp += s.mvp ? 1 : 0;
+        player.stats.clean += s.clean_sheet ? 1 : 0;
+        player.stats.yellow += yellow;
+        player.stats.red += red;
+        player.stats.appearances += 1;
+        player.stats.saves += s.saves || 0;
+        player.stats.defensiveActions += s.defensive_actions || 0;
+
+        player.history.push({
+          date: matchById[s.match_id].match_date,
+          rating: s.performance_rating ?? 6,
+          delta: 0,
+          mvp: !!s.mvp
+        });
+      }
+
+      player.marketValue = calculateMarketValue(player);
 
       return player;
     });
 
+    state.matches = remoteMatches.map(m => ({
+      id: m.id,
+      opponent: m.opponent,
+      date: m.match_date,
+      gf: m.goals_for,
+      ga: m.goals_against,
+      notes: "",
+      stats: {}
+    }));
+
     save();
-    showToast("Jugadores sincronizados con Supabase");
+    showToast("Datos sincronizados con Supabase");
   } catch (error) {
     console.error("Error de Supabase:", error);
     showToast("Error al cargar datos de Supabase");
