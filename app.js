@@ -904,6 +904,8 @@ $("#matchForm").onsubmit = async e => {
     try {
       await syncCardsToSupabase();
     } catch (syncError) {
+      state.players = backup;
+render();
       console.error("Error al sincronizar cartas:", syncError);
       showToast("Partido guardado; falta sincronizar algunas cartas");
     }
